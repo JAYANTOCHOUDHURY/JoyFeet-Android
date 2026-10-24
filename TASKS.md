@@ -1,0 +1,56 @@
+# VigorPulse Task Checklist & Implementation Status
+
+## Core Milestones
+
+- [x] **Brand & Visual Identity**: Working brand name "VigorPulse" set in `metadata.json`, `strings.xml`, `settings.gradle.kts`, and `app/build.gradle.kts`.
+- [x] **Custom Adaptive Launcher Icon**: Generated high-fidelity asset centered in 66dp safe zone with `#0B0F17` dark background and all mipmap raster densities (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi) generated.
+- [x] **Database & Local Persistence**:
+  - [x] Room entities for User Accounts, Profiles, OTP Challenges, Workout Sessions, Daily Summaries, Recipes, Meal Completions, Exercises, and Weight Logs.
+  - [x] Reactive DAOs returning Kotlin `Flow<T>`.
+  - [x] Seed data with 7 complete days (Monday-Sunday) of recipes + 1-tap compatible alternatives and exercises.
+- [x] **Authentication Flow (implementation)**:
+  - [x] Signup OTP generation, HMAC-hashed server challenge, five-minute expiry, attempt limit, and resend cooldown.
+  - [x] SMTP email delivery is implemented in the backend; real delivery still requires valid sender-provider configuration and an inbox test.
+  - [x] Signup account creation requires a one-time server verification token.
+  - [x] Server-side password verification and password reset endpoints.
+  - [x] Android client calls the auth API and never generates or displays the real OTP.
+  - [ ] Configure SMTP credentials and `OTP_PEPPER` in backend environment.
+  - [ ] Deploy API on HTTPS or point the Android app at a reachable development host.
+  - [ ] Verify email receipt from a real mailbox and run Android build/device tests.
+- [x] **Personalized 7-Step Onboarding**:
+  - [x] Step 1: Basic Info (Name, Age, City).
+  - [x] Step 2: Biological & Gender profile.
+  - [x] Step 3: Interactive Animated Height Ruler (cm & ft/in toggle with draggable ruler canvas and accessible buttons).
+  - [x] Step 4: Interactive Precision Weight Dial (kg & lbs toggle with draggable dial canvas).
+  - [x] Step 5: Goal Selection (Lose Fat, Gain Muscle, Maintain Fitness).
+  - [x] Step 6: Nutrition Constraints (Vegetarian, Vegan, Eggetarian, Non-Vegetarian, Allergies).
+  - [x] Step 7: Personalized Plan Preview with calculated step targets and caloric allocation.
+- [x] **Home Dashboard**:
+  - [x] Personal greeting and dynamic progress ring showing steps toward goal.
+  - [x] Walking vs. running steps breakdown.
+  - [x] Active workout calories and distance metrics.
+  - [x] 7-day step trend bar chart.
+  - [x] Upcoming meal card and quick workout starter shortcuts.
+- [x] **Walking & Running Workout Trackers**:
+  - [x] Dedicated Walk Mode vs Run Mode.
+  - [x] Real-time hardware step sensor integration (`SensorManager`).
+  - [x] Real-time GPS location updates (`LocationManager`) with accuracy filtering.
+  - [x] Live duration, pace (`MM:SS /km`), distance, and MET calories.
+  - [x] Start, Pause, Resume, and Finish lifecycle controls with summary save dialog.
+- [x] **Personalized 7-Day Nutrition Planner**:
+  - [x] Day selector (Mon, Tue, Wed, Thu, Fri, Sat, Sun).
+  - [x] 5 daily meal slots with complete recipe ingredients, instructions, macros, and allergens.
+  - [x] 1-tap compatible meal replacement / swap bottom sheet.
+  - [x] Interactive meal completion checkmarks with daily caloric intake tally.
+- [x] **Exercise Regimens**:
+  - [x] Goal-adapted workout categories (Strength, Cardio, Mobility, Recovery).
+  - [x] Sets, reps/duration, muscle targets, and safety tips.
+  - [x] Interactive completion checkoff with date persistence.
+- [x] **Profile & Progress**:
+  - [x] Profile overview and statistics.
+  - [x] Weight tracking history line graph and manual logging dialog.
+  - [x] Session logout and complete data reset dialogs.
+- [x] **Quality Assurance & Testing**:
+  - [x] Automated unit tests for MET formulas, pace calculation, BMR, and bounds.
+  - [x] Robolectric test suite passing (`BUILD SUCCESSFUL`).
+  - [x] Applet compilation verified with `compile_applet`.

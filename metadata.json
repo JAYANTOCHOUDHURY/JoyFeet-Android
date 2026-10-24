@@ -1,0 +1,6 @@
+{
+  "name": "JoyFeet",
+  "description": "JoyFeet: Fitness tracking, step counter, calorie engine, and personalized 7-day nutrition planner",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
