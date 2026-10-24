@@ -10,7 +10,7 @@ plugins {
 
 val authApiBaseUrl = providers.gradleProperty("AUTH_API_BASE_URL")
   .orElse(providers.environmentVariable("AUTH_API_BASE_URL"))
-  .orElse("http://10.0.2.2:8000/")
+  .orElse("https://joyfeet-backend.onrender.com/")
   .get()
   .let { if (it.endsWith("/")) it else "$it/" }
   .replace("\\", "\\\\")
