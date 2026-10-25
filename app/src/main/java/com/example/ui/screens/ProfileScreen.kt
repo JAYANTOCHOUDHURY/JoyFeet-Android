@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,8 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -100,6 +103,7 @@ fun ProfileScreen(
 
     var showWeightDialog by remember { mutableStateOf(false) }
     var weightInput by remember { mutableStateOf(userProfile?.weightKg?.toString() ?: "72.0") }
+    var showEditProfileDialog by rememberSaveable { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -146,15 +150,39 @@ fun ProfileScreen(
                         color = TextPrimary
                     )
                     Text(
-                        text = userProfile?.email ?: "bheema2000dhn@gmail.com",
+                        text = userProfile?.email.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
-                    Text(
-                        text = "${userProfile?.city ?: "San Francisco"} • ${userProfile?.age ?: 26} yrs",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted
-                    )
+                    val profileDetails = listOfNotNull(
+                        userProfile?.city?.takeIf { it.isNotBlank() },
+                        userProfile?.age?.takeIf { it > 0 }?.let { "$it yrs" }
+                    ).joinToString(" • ")
+                    if (profileDetails.isNotBlank()) {
+                        Text(
+                            text = profileDetails,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextMuted
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showEditProfileDialog = true },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        ),
+                        modifier = Modifier.testTag("edit_profile_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Edit Profile", fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -354,8 +382,8 @@ fun ProfileScreen(
 
                 Button(
                     onClick = {
-                        val recipientEmail = userProfile?.email ?: "bheema2000dhn@gmail.com"
-                        val userName = userProfile?.fullName ?: "Athlete"
+                        val recipientEmail = userProfile?.email.orEmpty()
+                        val userName = userProfile?.fullName?.takeIf { it.isNotBlank() } ?: "JoyFeet user"
                         val emailSubject = "JoyFeet - Your Weekly Activity & Nutrition Report"
                         val emailContent = """
                             Hello $userName,
@@ -383,6 +411,14 @@ fun ProfileScreen(
                             Every step matters.
                         """.trimIndent().format(userProfile?.dailyStepGoal ?: 10000, userProfile?.weightKg ?: 72f)
 
+                        if (recipientEmail.isBlank()) {
+                            android.widget.Toast.makeText(
+                                context,
+                                "No email address is available for this profile.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            return@Button
+                        }
                         try {
                             val intent = Intent(Intent.ACTION_SENDTO).apply {
                                 data = Uri.parse("mailto:$recipientEmail")
@@ -590,6 +626,151 @@ fun ProfileScreen(
             shape = RoundedCornerShape(18.dp)
         )
     }
+
+    // Edit Profile Dialog. Email is read-only; all other edits preserve existing profile fields.
+    if (showEditProfileDialog && userProfile != null) {
+        EditProfileDialog(
+            profile = userProfile,
+            onDismiss = { showEditProfileDialog = false },
+            onSave = { updatedProfile ->
+                scope.launch {
+                    userRepository.saveProfile(updatedProfile)
+                    showEditProfileDialog = false
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun EditProfileDialog(
+    profile: UserProfileEntity,
+    onDismiss: () -> Unit,
+    onSave: (UserProfileEntity) -> Unit
+) {
+    var fullName by rememberSaveable(profile.email) { mutableStateOf(profile.fullName) }
+    var age by rememberSaveable(profile.email) { mutableStateOf(profile.age.toString()) }
+    var city by rememberSaveable(profile.email) { mutableStateOf(profile.city) }
+    var height by rememberSaveable(profile.email) { mutableStateOf(profile.heightCm.toString()) }
+    var weight by rememberSaveable(profile.email) { mutableStateOf(profile.weightKg.toString()) }
+
+    val parsedAge = age.toIntOrNull()
+    val parsedHeight = height.toFloatOrNull()
+    val parsedWeight = weight.toFloatOrNull()
+    val isValid = fullName.isNotBlank() &&
+        parsedAge != null && parsedAge in 13..120 &&
+        city.isNotBlank() &&
+        parsedHeight != null && parsedHeight in 50f..260f &&
+        parsedWeight != null && parsedWeight in 20f..350f
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Edit Profile",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text("Full name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = profile.email,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    label = { Text("Email (cannot be changed)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = age,
+                    onValueChange = { age = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Age") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it },
+                    label = { Text("City") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = height,
+                    onValueChange = { height = it.filter { char -> char.isDigit() || char == '.' }.take(6) },
+                    label = { Text("Height (cm)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = weight,
+                    onValueChange = { weight = it.filter { char -> char.isDigit() || char == '.' }.take(6) },
+                    label = { Text("Weight (kg)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!isValid) {
+                    Text(
+                        text = "Enter a name and city, age 13–120, height 50–260 cm, and weight 20–350 kg.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CoralAccent
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val validAge = parsedAge
+                    val validHeight = parsedHeight
+                    val validWeight = parsedWeight
+                    if (isValid && validAge != null && validHeight != null && validWeight != null) {
+                        onSave(
+                            profile.copy(
+                                fullName = fullName.trim(),
+                                age = validAge,
+                                city = city.trim(),
+                                heightCm = validHeight,
+                                weightKg = validWeight
+                            )
+                        )
+                    }
+                },
+                enabled = isValid,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MintPrimary,
+                    contentColor = SlateBg
+                )
+            ) {
+                Text("Save Changes", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextSecondary)
+            }
+        },
+        containerColor = SlateSurface,
+        shape = RoundedCornerShape(18.dp)
+    )
 }
 
 @Composable

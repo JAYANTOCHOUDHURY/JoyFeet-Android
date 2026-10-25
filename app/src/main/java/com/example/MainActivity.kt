@@ -1,4 +1,3 @@
-
 package com.example
 
 import android.Manifest
@@ -18,16 +17,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -35,12 +36,12 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -56,8 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -116,7 +118,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         database = AppDatabase.getInstance(this)
-
         userRepository = UserRepository(database.userDao())
         workoutRepository = WorkoutRepository(database.workoutDao())
         nutritionRepository = NutritionRepository(database.nutritionDao())
@@ -172,19 +173,16 @@ fun MainAppHost(
     LaunchedEffect(Unit) {
         val permissions = mutableListOf<String>()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACTIVITY_RECOGNITION
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissions.add(Manifest.permission.ACTIVITY_RECOGNITION)
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACTIVITY_RECOGNITION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissions.add(Manifest.permission.ACTIVITY_RECOGNITION)
         }
 
-        if (
-            ContextCompat.checkSelfPermission(
+        if (ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) != PackageManager.PERMISSION_GRANTED
@@ -232,20 +230,15 @@ fun MainAppHost(
                 .getRecipesForDay(1)
                 .collectAsState(initial = emptyList())
 
-            val nextMeal = recipesForMon.firstOrNull {
-                it.mealType == "LUNCH"
-            }
+            val nextMeal = recipesForMon.firstOrNull { it.mealType == "LUNCH" }
 
-            // Back navigation:
-            // Notes, Workouts, History and Profile return to More.
-            // Other main destinations return to Home.
+            // Secondary pages opened from More return to More on Back.
+            // Main destinations, including Profile, return to Home.
             BackHandler(enabled = currentTab != MainTab.DASHBOARD) {
                 currentTab = when (currentTab) {
                     MainTab.NOTES,
                     MainTab.EXERCISES,
-                    MainTab.HISTORY,
-                    MainTab.PROFILE -> MainTab.MORE
-
+                    MainTab.HISTORY -> MainTab.MORE
                     else -> MainTab.DASHBOARD
                 }
             }
@@ -259,22 +252,19 @@ fun MainAppHost(
                         containerColor = SlateSurface,
                         contentColor = TextPrimary,
                         tonalElevation = 0.dp,
-                        windowInsets = WindowInsets(0, 0, 0, 0)
+                        windowInsets = NavigationBarDefaults.windowInsets
                     ) {
-                        val navigationColors =
-                            NavigationBarItemDefaults.colors(
-                                selectedIconColor = SlateBg,
-                                selectedTextColor = MintPrimary,
-                                indicatorColor = MintPrimary,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary
-                            )
+                        val navigationColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = SlateBg,
+                            selectedTextColor = MintPrimary,
+                            indicatorColor = MintPrimary,
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary
+                        )
 
                         NavigationBarItem(
                             selected = currentTab == MainTab.DASHBOARD,
-                            onClick = {
-                                currentTab = MainTab.DASHBOARD
-                            },
+                            onClick = { currentTab = MainTab.DASHBOARD },
                             icon = {
                                 Icon(
                                     Icons.Default.Home,
@@ -282,20 +272,15 @@ fun MainAppHost(
                                     modifier = Modifier.size(22.dp)
                                 )
                             },
-                            label = {
-                                Text("Home", fontSize = 10.sp, maxLines = 1)
-                            },
+                            label = { Text("Home", fontSize = 10.sp, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = navigationColors,
                             modifier = Modifier.testTag("nav_tab_dashboard")
                         )
 
                         NavigationBarItem(
-                            selected = currentTab == MainTab.WALK ||
-                                currentTab == MainTab.RUN,
-                            onClick = {
-                                currentTab = MainTab.WALK
-                            },
+                            selected = currentTab == MainTab.WALK || currentTab == MainTab.RUN,
+                            onClick = { currentTab = MainTab.WALK },
                             icon = {
                                 Icon(
                                     Icons.Default.DirectionsWalk,
@@ -303,9 +288,7 @@ fun MainAppHost(
                                     modifier = Modifier.size(22.dp)
                                 )
                             },
-                            label = {
-                                Text("Activity", fontSize = 10.sp, maxLines = 1)
-                            },
+                            label = { Text("Activity", fontSize = 10.sp, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = navigationColors,
                             modifier = Modifier.testTag("nav_tab_activity")
@@ -313,9 +296,7 @@ fun MainAppHost(
 
                         NavigationBarItem(
                             selected = currentTab == MainTab.NUTRITION,
-                            onClick = {
-                                currentTab = MainTab.NUTRITION
-                            },
+                            onClick = { currentTab = MainTab.NUTRITION },
                             icon = {
                                 Icon(
                                     Icons.Default.Restaurant,
@@ -323,9 +304,7 @@ fun MainAppHost(
                                     modifier = Modifier.size(22.dp)
                                 )
                             },
-                            label = {
-                                Text("Food", fontSize = 10.sp, maxLines = 1)
-                            },
+                            label = { Text("Food", fontSize = 10.sp, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = navigationColors,
                             modifier = Modifier.testTag("nav_tab_nutrition")
@@ -335,11 +314,8 @@ fun MainAppHost(
                             selected = currentTab == MainTab.MORE ||
                                 currentTab == MainTab.NOTES ||
                                 currentTab == MainTab.EXERCISES ||
-                                currentTab == MainTab.HISTORY ||
-                                currentTab == MainTab.PROFILE,
-                            onClick = {
-                                currentTab = MainTab.MORE
-                            },
+                                currentTab == MainTab.HISTORY,
+                            onClick = { currentTab = MainTab.MORE },
                             icon = {
                                 Icon(
                                     Icons.Default.Menu,
@@ -347,17 +323,30 @@ fun MainAppHost(
                                     modifier = Modifier.size(22.dp)
                                 )
                             },
-                            label = {
-                                Text("More", fontSize = 10.sp, maxLines = 1)
-                            },
+                            label = { Text("More", fontSize = 10.sp, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = navigationColors,
                             modifier = Modifier.testTag("nav_tab_more")
                         )
+
+                        NavigationBarItem(
+                            selected = currentTab == MainTab.PROFILE,
+                            onClick = { currentTab = MainTab.PROFILE },
+                            icon = {
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = "Profile",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = { Text("Profile", fontSize = 10.sp, maxLines = 1) },
+                            alwaysShowLabel = true,
+                            colors = navigationColors,
+                            modifier = Modifier.testTag("nav_tab_profile")
+                        )
                     }
                 }
             ) { innerPadding ->
-
                 when (currentTab) {
                     MainTab.DASHBOARD -> {
                         DashboardScreen(
@@ -365,18 +354,10 @@ fun MainAppHost(
                             todaySummary = todaySummary,
                             weeklySummaries = weeklySummaries,
                             nextMeal = nextMeal,
-                            onNavigateToWalk = {
-                                currentTab = MainTab.WALK
-                            },
-                            onNavigateToRun = {
-                                currentTab = MainTab.RUN
-                            },
-                            onNavigateToNutrition = {
-                                currentTab = MainTab.NUTRITION
-                            },
-                            onNavigateToExercises = {
-                                currentTab = MainTab.EXERCISES
-                            },
+                            onNavigateToWalk = { currentTab = MainTab.WALK },
+                            onNavigateToRun = { currentTab = MainTab.RUN },
+                            onNavigateToNutrition = { currentTab = MainTab.NUTRITION },
+                            onNavigateToExercises = { currentTab = MainTab.EXERCISES },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -388,11 +369,7 @@ fun MainAppHost(
                             sensorTrackerManager = sensorTrackerManager,
                             workoutRepository = workoutRepository,
                             onActivityTypeSelected = { activityType ->
-                                currentTab = if (activityType == "WALK") {
-                                    MainTab.WALK
-                                } else {
-                                    MainTab.RUN
-                                }
+                                currentTab = if (activityType == "WALK") MainTab.WALK else MainTab.RUN
                             },
                             modifier = Modifier.padding(innerPadding)
                         )
@@ -405,11 +382,7 @@ fun MainAppHost(
                             sensorTrackerManager = sensorTrackerManager,
                             workoutRepository = workoutRepository,
                             onActivityTypeSelected = { activityType ->
-                                currentTab = if (activityType == "WALK") {
-                                    MainTab.WALK
-                                } else {
-                                    MainTab.RUN
-                                }
+                                currentTab = if (activityType == "WALK") MainTab.WALK else MainTab.RUN
                             },
                             modifier = Modifier.padding(innerPadding)
                         )
@@ -435,9 +408,7 @@ fun MainAppHost(
                             userProfile = activeProfile,
                             userRepository = userRepository,
                             weightRepository = weightRepository,
-                            onLogout = {
-                                currentTab = MainTab.DASHBOARD
-                            },
+                            onLogout = { currentTab = MainTab.DASHBOARD },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -451,18 +422,9 @@ fun MainAppHost(
 
                     MainTab.MORE -> {
                         MoreMenuScreen(
-                            onOpenWorkouts = {
-                                currentTab = MainTab.EXERCISES
-                            },
-                            onOpenHistory = {
-                                currentTab = MainTab.HISTORY
-                            },
-                            onOpenProfile = {
-                                currentTab = MainTab.PROFILE
-                            },
-                            onOpenNotes = {
-                                currentTab = MainTab.NOTES
-                            },
+                            onOpenWorkouts = { currentTab = MainTab.EXERCISES },
+                            onOpenHistory = { currentTab = MainTab.HISTORY },
+                            onOpenNotes = { currentTab = MainTab.NOTES },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -483,7 +445,6 @@ fun MainAppHost(
 private fun MoreMenuScreen(
     onOpenWorkouts: () -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenProfile: () -> Unit,
     onOpenNotes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -491,6 +452,7 @@ private fun MoreMenuScreen(
         modifier = modifier
             .fillMaxSize()
             .background(SlateBg)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -529,13 +491,6 @@ private fun MoreMenuScreen(
             subtitle = "Review your recorded activity",
             onClick = onOpenHistory
         )
-
-        MoreMenuItem(
-            icon = Icons.Default.Person,
-            title = "Profile",
-            subtitle = "Personal information and health settings",
-            onClick = onOpenProfile
-        )
     }
 }
 
@@ -551,13 +506,8 @@ private fun MoreMenuItem(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = SlateSurface
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = SlateBorder
-        )
+        colors = CardDefaults.cardColors(containerColor = SlateSurface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, SlateBorder)
     ) {
         Row(
             modifier = Modifier
@@ -592,7 +542,9 @@ private fun MoreMenuItem(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
@@ -601,6 +553,8 @@ private fun MoreMenuItem(
                     color = TextSecondary
                 )
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
                 imageVector = Icons.Default.ArrowForwardIos,
